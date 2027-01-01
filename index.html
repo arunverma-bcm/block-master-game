@@ -1327,6 +1327,24 @@
   document.getElementById('best-score').innerText = bestScore;
   document.getElementById('home-best-score').innerText = bestScore;
   updateSoundUI(); initBoard();
+ </script>
+ <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    // Check karega ki kya ye APK (Capacitor) ke andar chal raha hai
+    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
+      const { App } = window.Capacitor.Plugins;
+
+      App.addListener('backButton', ({ canGoBack }) => {
+        if (canGoBack) {
+          // Ye bilkul TrebEdit / Browser ke Back Button jaisa kaam karega!
+          window.history.back();
+        } else {
+          // Agar bilkul Home screen par aa gaye hain to yahan se popstate trigger hoga ya exit puchhega
+          window.dispatchEvent(new Event('popstate'));
+        }
+      });
+    }
+  });
 </script>
 </body>
 </html>
