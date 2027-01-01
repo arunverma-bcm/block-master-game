@@ -1328,19 +1328,20 @@
   document.getElementById('home-best-score').innerText = bestScore;
   updateSoundUI(); initBoard();
  </script>
- <script>
+  <script>
   document.addEventListener('DOMContentLoaded', () => {
-    // Check karega ki kya ye APK (Capacitor) ke andar chal raha hai
     if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
       const { App } = window.Capacitor.Plugins;
 
       App.addListener('backButton', ({ canGoBack }) => {
         if (canGoBack) {
-          // Ye bilkul TrebEdit / Browser ke Back Button jaisa kaam karega!
           window.history.back();
         } else {
-          // Agar bilkul Home screen par aa gaye hain to yahan se popstate trigger hoga ya exit puchhega
-          window.dispatchEvent(new Event('popstate'));
+          // Home screen par seedhe native Quit confirmation dikhayega
+          const wantToQuit = confirm("Quit Block Master?");
+          if (wantToQuit) {
+            App.exitApp();
+          }
         }
       });
     }
