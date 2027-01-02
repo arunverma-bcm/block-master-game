@@ -446,15 +446,12 @@
   .ad-banner {
     width: 100%;
     max-width: 390px;
-    height: 36px;
-    background: #1e293b;
-    border: 1px dashed #475569;
+    height: 50px;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 10px;
-    color: #94a3b8;
-    border-radius: 8px;
+    color: transparent;
   }
 </style>
 </head>
@@ -508,7 +505,7 @@
       <div class="piece-slot" id="slot-2" onclick="selectSlotToSwap(2)"></div>
     </div>
 
-    <div class="ad-banner">[AdMob Banner Slot - 320x50]</div>
+    <div class="ad-banner"></div>
   </div>
 
   <!-- HUB: GAME MODES, PLAYER NAME, DAILY MISSIONS, ACHIEVEMENTS, LIVE LEADERBOARD -->
@@ -838,7 +835,10 @@
     document.getElementById('quit-modal').style.display = 'none';
     try { history.pushState({ page: 'game' }, '', '#game'); } catch (e) {}
   }
-  function confirmQuitToHome() {
+  async function confirmQuitToHome() {
+    if (typeof showExitAd === 'function') {
+      await showExitAd();
+    }
     currentScreen = 'home';
     document.getElementById('quit-modal').style.display = 'none';
     document.getElementById('game-modal').style.display = 'none';
@@ -1298,6 +1298,9 @@
     if (!canMove) {
       playSound('gameover');
       updateLeaderboard(score);
+      if (typeof showGameOverAd === 'function') {
+        showGameOverAd();
+      }
       document.getElementById('modal-desc').innerText =
         `Final Score: ${score}\nBest Score: ${bestScore}\nSaved Power: ${powerPoints} ⚡`;
       document.getElementById('game-modal').style.display = 'flex';
@@ -1327,20 +1330,80 @@
   document.getElementById('best-score').innerText = bestScore;
   document.getElementById('home-best-score').innerText = bestScore;
   updateSoundUI(); initBoard();
- </script>
-  <script>
-  document.addEventListener('DOMContentLoaded', () => {
-    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App) {
-      const { App } = window.Capacitor.Plugins;
+</script>
 
-      App.addListener('backButton', ({ canGoBack }) => {
+<script>
+  // --- ADMOB REAL IDS ---
+  const ADMOB_IDS = {
+    banner: 'ca-app-pub-3053067928706911/7052492761',
+    gameOver: 'ca-app-pub-3053067928706911/5356267714',
+    exit: 'ca-app-pub-3053067928706911/1053438505'
+  };
+
+  let admobReady = false;
+
+  async function showGameOverAd() {
+    if (!admobReady || !window.Capacitor?.Plugins?.AdMob) return;
+    const { AdMob } = window.Capacitor.Plugins;
+    try {
+      await AdMob.prepareInterstitial({ adId: ADMOB_IDS.gameOver });
+      await AdMob.showInterstitial();
+    } catch (e) {
+      console.log('GameOver Ad error:', e);
+    }
+  }
+
+  async function showExitAd() {
+    if (!admobReady || !window.Capacitor?.Plugins?.AdMob) return;
+    const { AdMob } = window.Capacitor.Plugins;
+    try {
+      await AdMob.prepareInterstitial({ adId: ADMOB_IDS.exit });
+      await AdMob.showInterstitial();
+    } catch (e) {
+      console.log('Exit Ad error:', e);
+    }
+  }
+
+  async function showExitAdAndQuitApp() {
+    const { App } = window.Capacitor?.Plugins || {};
+    await showExitAd();
+    if (App) App.exitApp();
+  }
+
+  document.addEventListener('DOMContentLoaded', async () => {
+    const plugins = window.Capacitor?.Plugins;
+    if (!plugins) return;
+
+    // 1. AdMob Initialize + Banner Ad
+    if (plugins.AdMob) {
+      try {
+        await plugins.AdMob.initialize({
+          requestTrackingAuthorization: true,
+          initializeForTesting: false
+        });
+        admobReady = true;
+
+        await plugins.AdMob.showBanner({
+          adId: ADMOB_IDS.banner,
+          adSize: 'BANNER',
+          position: 'BOTTOM_CENTER',
+          margin: 0,
+          isTesting: false
+        });
+      } catch (e) {
+        console.log('AdMob init error:', e);
+      }
+    }
+
+    // 2. Android Back Button + Exit Ad
+    if (plugins.App) {
+      plugins.App.addListener('backButton', ({ canGoBack }) => {
         if (canGoBack) {
           window.history.back();
         } else {
-          // Home screen par seedhe native Quit confirmation dikhayega
           const wantToQuit = confirm("Quit Block Master?");
           if (wantToQuit) {
-            App.exitApp();
+            showExitAdAndQuitApp();
           }
         }
       });
