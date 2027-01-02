@@ -51,11 +51,14 @@ jobs:
         env:
           KEY_PASS: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          cd android/app
-          keytool -genkey -v -keystore blockmaster-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias blockmaster -storepass "$KEY_PASS" -keypass "$KEY_PASS" -dname "CN=HR GAMES, OU=Mobile, O=HR GAMES, L=Rajnandgaon, ST=Chhattisgarh, C=IN"
-          cd ..
+          keytool -genkey -v -keystore "$GITHUB_WORKSPACE/android/app/blockmaster-release.jks" -keyalg RSA -keysize 2048 -validity 10000 -alias blockmaster -storepass "$KEY_PASS" -keypass "$KEY_PASS" -dname "CN=HR GAMES, OU=Mobile, O=HR GAMES, L=Rajnandgaon, ST=Chhattisgarh, C=IN"
+          cd android
           chmod +x gradlew
-          ./gradlew assembleRelease -Pandroid.injected.signing.store.file=blockmaster-release.jks -Pandroid.injected.signing.store.password="$KEY_PASS" -Pandroid.injected.signing.key.alias=blockmaster -Pandroid.injected.signing.key.password="$KEY_PASS"
+          ./gradlew assembleRelease \
+            -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/android/app/blockmaster-release.jks" \
+            -Pandroid.injected.signing.store.password="$KEY_PASS" \
+            -Pandroid.injected.signing.key.alias=blockmaster \
+            -Pandroid.injected.signing.key.password="$KEY_PASS"
 
       - name: Upload Signed APK & Keystore
         uses: actions/upload-artifact@v4
